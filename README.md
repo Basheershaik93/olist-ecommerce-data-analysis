@@ -1,4 +1,16 @@
-# Brazilian E-Commerce Sales & Customer Insights
+<h1 align="center">🛒 Olist E-commerce Data Analysis</h1>
+
+<p align="center">
+  <b>Exploring orders, customers, sellers and reviews from a Brazilian online marketplace</b>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-pandas-blue" alt="Python and pandas">
+  <img src="https://img.shields.io/badge/Tool-Google%20Colab-orange" alt="Google Colab">
+  <img src="https://img.shields.io/badge/Step%201-Done-brightgreen" alt="Step 1 done">
+</p>
+
+---
 
 ## Project Overview
 
@@ -35,67 +47,85 @@ After the initial cleaning work, the orders dataset contains **99,441 rows and 8
 
 The source dataset is available through [Kaggle's Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce). Please refer to the dataset page for its source information and terms.
 
-## Work Completed So Far
 
-### 1. Initial data preparation
+## 🔍 Step 1: Exploratory Data Analysis
 
-- Inspected the orders dataset in Jupyter Notebook.
-- Reviewed column names, data types, and missing values.
-- Prepared the order timestamps for date-based analysis.
-- Investigated missing values in approval and delivery-related timestamps.
+Before doing any cleaning or analysis, I wanted to understand what is in each file and where the problems are.
 
-### 2. Missing-value review
+### What I did
 
-Missing timestamps were reviewed alongside order status rather than being filled automatically.
+I made one notebook for each table in Google Colab. In each one I loaded the CSV with pandas and created a profiling report (using `fg-data-profiling`). The report shows row counts, data types, missing values, duplicates and how the values are spread.
 
-- **Approval timestamp:** missing approval values were investigated. For 14 delivered orders, an estimate was made using the purchase timestamp and the average observed purchase-to-approval time. These values are estimates, not confirmed approval times.
-- **Carrier handoff timestamp:** missing values were retained where an actual handoff time could not be established.
-- **Customer delivery timestamp:** eight orders marked as delivered had no recorded customer delivery timestamp. These values were left missing because the estimated delivery date does not confirm when delivery actually occurred.
+### The tables
 
-These choices are documented as part of the data preparation process. Further validation and sensitivity checks will be carried out before using affected timestamps in performance metrics.
+| Table | Rows | Columns | What it holds |
+|---|---|---|---|
+| orders | 99,441 | 8 | Order status and dates |
+| order_items | 112,650 | 7 | Products in each order, price and freight |
+| order_payments | 103,886 | 5 | Payment type, installments and amount |
+| order_reviews | 99,224 | 7 | Review score and comments |
+| customers | 99,441 | 5 | Customer ID and location |
+| sellers | 3,095 | 4 | Seller ID and location |
+| products | 32,951 | 9 | Category, size and weight |
+| geolocation | 1,000,163 | 5 | Zip code, latitude and longitude |
 
-### 3. PostgreSQL setup
+### What I found
 
-- Connected to the `olist_ecommerce_analysis` database using `psycopg` and SQLAlchemy.
-- Prepared the `raw` schema for the orders table.
-- Saved the cleaned DataFrame locally as `data/processed/cleaned.csv`.
+**Orders**
+- 96,478 orders (97%) are delivered. The rest are shipped, canceled, unavailable and so on.
+- Some dates are empty: approval (160), handover to carrier (1,783) and delivery to customer (2,965).
 
-The orders table load and row-count verification should be recorded as complete once the database query confirms that the expected data has been loaded successfully.
+**Order items**
+- No missing values.
+- Price goes from 0.85 to 6,735, with an average of about 121 (Brazilian reais).
+- 383 rows have zero freight.
+- The latest shipping limit date is in 2020, although purchases stop in 2018. This looks wrong.
 
-## Project Structure
+**Payments**
+- Credit card is used the most (about 74% of payment rows), then boleto.
+- A few odd rows: 3 with payment type `not_defined`, 2 with zero installments and 9 with zero value.
 
-```text
-olist-ecommerce-data-analysis/
-├── notebooks/
-│   └── 01_orders_data_cleaning.ipynb
-├── docs/
-│   ├── project_report.md
-│   └── data_cleaning_log.md
-├── data/
-│   ├── raw/             # Local files; not committed
-│   └── processed/       # Local files; not committed
-├── .gitignore
-└── README.md
-```
+**Reviews**
+- About 77% of reviews are 4 or 5 stars.
+- Most people don't write much. The title is missing in 88% of rows and the message in 59%.
+- `review_id` is not unique, so I need to be careful when joining.
 
-The exact contents of the folders may change as the project develops. Local datasets and environment credentials are excluded from version control.
+**Customers**
+- `customer_id` is different for every order. To find repeat customers, I have to use `customer_unique_id` (96,096 unique people).
+- About 42% of customer records are from São Paulo (SP).
 
-## Current Status
+**Sellers**
+- No missing values.
+- About 60% of sellers are in SP.
 
-**Completed:** initial orders dataset inspection, timestamp review, documented decisions for selected missing timestamps, local cleaned CSV export, and successful PostgreSQL connection.
+**Products**
+- 610 products have no category, name length, description length or photo count.
+- 2 products have no size or weight, and 4 have a weight of zero.
+- Two column names are misspelled (`lenght` instead of `length`).
 
-**In progress:** verifying the database load and completing data-quality checks.
+**Geolocation**
+- 128,174 rows (12.8%) are exact duplicates.
+- Some latitude and longitude values fall outside Brazil.
 
-**Planned:** SQL business analysis, customer and seller analysis, visualisation in Power BI, and a final set of evidence-based findings and recommendations.
+### What needs fixing next
 
-## Next Steps
+- Remove duplicate rows in geolocation and check the wrong coordinates.
+- Check whether the empty order dates match the order status.
+- Decide what to do with products that have no category.
+- Look into the odd payment rows and the 2020 shipping date.
+- Rename the misspelled columns.
 
-1. Verify the row count and order ID uniqueness in PostgreSQL.
-2. Check for duplicate order IDs, inconsistent statuses, and timestamp issues.
-3. Build SQL queries to answer the business questions.
-4. Analyse sales, delivery performance, customer behaviour, and seller performance.
-5. Build a Power BI dashboard and document the final findings.
+### Files
 
-## Notes
+- `*_Profiling.ipynb`: the notebooks, one per table
+- `*.html`: the profiling reports. Download one and open it in a browser.
 
-This is a work-in-progress portfolio project. Conclusions and recommendations will be added after the analysis has been completed and checked. The repository is intended to show not only the final results, but also the decisions and validation steps behind the work.
+### How to run
+
+1. Open a notebook in Google Colab.
+2. Run the cells and upload the matching CSV when asked.
+3. The report downloads when it is done.
+
+---
+
+<!-- Add Step 2 below this line -->
